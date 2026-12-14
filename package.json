@@ -1,0 +1,26 @@
+{
+  "name": "korridor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:all": "powershell -ExecutionPolicy Bypass -File scripts/dev.ps1",
+    "dev:all:sh": "bash scripts/dev.sh",
+    "build": "vite build",
+    "preview": "vite preview",
+    "osrm:ensure": "powershell -ExecutionPolicy Bypass -File scripts/osrm-ensure.ps1",
+    "osrm:serve": "powershell -ExecutionPolicy Bypass -File scripts/osrm-serve.ps1",
+    "osrm:customize": "powershell -ExecutionPolicy Bypass -File scripts/osrm-customize.ps1"
+  },
+  "dependencies": {
+    "cesium": "latest"
+  },
+  "devDependencies": {
+    "vite": "latest",
+    "vite-plugin-cesium": "latest"
+  }
+}

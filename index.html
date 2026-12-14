@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0d1117" />
+    <title>Korridor</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2.5'%3E%3Cpath d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z'/%3E%3Ccircle cx='12' cy='9' r='2.5'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="googleMapLayer" hidden aria-hidden="true"></div>
+    <div id="cesiumContainer"></div>
+
+    <aside id="panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="panel-header">
+        <div class="header-main">
+          <div class="logo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+              <circle cx="12" cy="9" r="2.5"/>
+            </svg>
+            <h1>Korridor</h1>
+          </div>
+        </div>
+        <button type="button" id="panelToggle" class="panel-toggle" title="Show / hide panel" aria-label="Toggle panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M3 6h18M3 12h18M3 18h18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="panel-body">
+      <!-- Basemap controls -->
+      <div class="basemap-row">
+        <select id="basemapSelect" class="basemap-select" title="Choose basemap imagery">
+          <option value="osm">OpenStreetMap</option>
+          <option value="bing-aerial-labels">Bing Aerial + Labels</option>
+          <option value="bing-aerial">Bing Aerial</option>
+          <option value="bing-road">Bing Road (labels)</option>
+          <option value="google-hybrid">Google Hybrid (full)</option>
+          <option value="google-roadmap">Google Roadmap (full)</option>
+          <option value="google-satellite">Google Satellite</option>
+          <option value="google-terrain">Google Terrain</option>
+        </select>
+        <label class="terrain-toggle" title="Show terrain elevation">
+          <input type="checkbox" id="terrainToggle" checked />
+          <span>Terrain</span>
+        </label>
+      </div>
+      <div class="google-poi-row" id="googlePoiRow">
+        <label class="terrain-toggle" title="Show Google Places icons on the map">
+          <input type="checkbox" id="googlePoiToggle" checked />
+          <span>Google POIs</span>
+        </label>
+        <select id="googlePoiCategory" class="basemap-select poi-select" title="POI category">
+          <option value="hospital">Hospitals</option>
+          <option value="pharmacy">Pharmacies</option>
+          <option value="police">Police</option>
+          <option value="gas_station">Fuel</option>
+          <option value="bank">Banks</option>
+          <option value="restaurant">Restaurants</option>
+        </select>
+      </div>
+
+      <!-- Mode tabs -->
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" data-mode="route">Route</button>
+        <button type="button" class="mode-tab" data-mode="nearest">Nearest</button>
+      </div>
+
+      <!-- ───────────── Route mode ───────────── -->
+      <div id="mode-route">
+      <form id="routeForm" novalidate>
+        <!-- Origin -->
+        <div class="field-group">
+          <label for="origin">Origin</label>
+          <div class="input-row">
+            <span class="dot green"></span>
+            <input
+              id="origin"
+              type="text"
+              placeholder="e.g. Ikeja, Lagos"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <ul id="origin-list" class="suggestions" hidden></ul>
+        </div>
+
+        <button type="button" id="swapBtn" title="Swap origin and destination" aria-label="Swap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+          </svg>
+        </button>
+
+        <!-- Destination -->
+        <div class="field-group">
+          <label for="destination">Destination</label>
+          <div class="input-row">
+            <span class="dot red"></span>
+            <input
+              id="destination"
+              type="text"
+              placeholder="e.g. Victoria Island, Lagos"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <ul id="dest-list" class="suggestions" hidden></ul>
+        </div>
+
+        <button type="submit" id="routeBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M3 12h18M13 6l6 6-6 6"/>
+          </svg>
+          <span>Get Route</span>
+        </button>
+      </form>
+
+      <!-- ───────────── Live location / navigation ───────────── -->
+      <div class="live-row">
+        <button type="button" id="useLocationBtn" class="live-btn" title="Set my current location as the origin">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          </svg>
+          <span>Use my location</span>
+        </button>
+        <button type="button" id="liveNavBtn" class="live-btn primary" title="Track my position and turn the globe with my compass heading">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6 6-2z"/>
+          </svg>
+          <span>Live navigation</span>
+        </button>
+      </div>
+
+      <div id="liveInfo" class="live-info" hidden>
+        <div class="lstat"><span class="ll">GPS</span><span class="lv lv-coords" id="liveCoords">—</span></div>
+        <div class="lstat"><span class="ll">Speed</span><span class="lv" id="liveSpeed">—</span></div>
+        <div class="lstat"><span class="ll">Heading</span><span class="lv" id="liveHeading">—</span></div>
+        <div class="lstat"><span class="ll">Accuracy</span><span class="lv" id="liveAcc">—</span></div>
+      </div>
+
+      <!-- Voice navigation -->
+      <div class="voice-row">
+        <button type="button" id="voiceNavBtn" class="live-btn voice-btn" title="Speak a destination to start routing">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 1a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"/>
+          </svg>
+          <span>Voice navigate</span>
+        </button>
+      </div>
+      <p id="voiceTranscript" class="voice-transcript" hidden aria-live="polite"></p>
+      </div>
+
+      <!-- Nearest mode -->
+      <div id="mode-nearest" hidden>
+        <form id="matrixForm" novalidate>
+          <div class="field-group">
+            <label for="matrixOrigin">Origin</label>
+            <div class="input-row">
+              <span class="dot green"></span>
+              <input
+                id="matrixOrigin"
+                type="text"
+                placeholder="e.g. Ikeja, Lagos"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="matrixDests">Destination candidates (one per line)</label>
+            <textarea
+              id="matrixDests"
+              rows="4"
+              placeholder="Lekki, Lagos&#10;Yaba, Lagos&#10;Surulere, Lagos"
+              spellcheck="false"
+            ></textarea>
+          </div>
+
+          <button type="submit" id="matrixBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+              <circle cx="12" cy="9" r="2.5"/>
+            </svg>
+            <span>Find Nearest</span>
+          </button>
+        </form>
+
+        <ul id="matrixResults" class="matrix-results" hidden></ul>
+      </div>
+
+      <!-- Route summary -->
+      <div id="routeInfo" class="route-info" hidden>
+        <div class="stat">
+          <span class="stat-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+          </span>
+          <div>
+            <div class="stat-label">Duration</div>
+            <div class="stat-value" id="routeDuration">—</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="stat">
+          <span class="stat-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5">
+              <path d="M3 12h18M3 6h18M3 18h18"/>
+            </svg>
+          </span>
+          <div>
+            <div class="stat-label">Distance</div>
+            <div class="stat-value" id="routeDistance">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alternative routes (color-coded; click to choose) -->
+      <ul id="altRoutes" class="alt-routes" hidden></ul>
+
+      <!-- Live navigation progress (updates as you move) -->
+      <div id="navProgress" class="nav-progress" hidden>
+        <div class="np-row">
+          <div class="np-stat"><span class="np-l">ETA</span><span class="np-v" id="navEta">—</span></div>
+          <div class="np-stat"><span class="np-l">Time left</span><span class="np-v" id="navTimeLeft">—</span></div>
+          <div class="np-stat"><span class="np-l">Distance left</span><span class="np-v" id="navDistLeft">—</span></div>
+        </div>
+        <div class="np-bar"><div class="np-fill" id="navFill"></div></div>
+        <div class="np-next" id="navNext">—</div>
+      </div>
+
+      <!-- Turn-by-turn directions -->
+      <div id="turnsWrap" class="turns-wrap" hidden>
+        <button type="button" id="turnsToggle" class="turns-toggle">
+          <span>Turn-by-turn</span>
+          <span class="turns-count" id="turnsCount"></span>
+        </button>
+        <ol id="turnList" class="turn-list"></ol>
+      </div>
+
+      <!-- Weather (Open-Meteo) -->
+      <div id="weatherInfo" class="weather-info" hidden>
+        <div class="weather-top">
+          <div>
+            <div class="weather-temp" id="weatherTemp">—</div>
+            <div class="weather-cond" id="weatherCond">—</div>
+          </div>
+          <label class="fx-toggle" title="Toggle rain/fog visual effects">
+            <input type="checkbox" id="weatherFx" checked />
+            <span>Weather FX</span>
+          </label>
+        </div>
+        <div class="weather-grid">
+          <div class="wstat">
+            <span class="wl">Rain</span>
+            <span class="wv" id="weatherRain">—</span>
+          </div>
+          <div class="wstat">
+            <span class="wl">Clouds</span>
+            <span class="wv" id="weatherClouds">—</span>
+          </div>
+          <div class="wstat">
+            <span class="wl">Visibility</span>
+            <span class="wv" id="weatherVis">—</span>
+          </div>
+        </div>
+      </div>
+
+      <p id="status" class="status" aria-live="polite"></p>
+      </div>
+    </aside>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

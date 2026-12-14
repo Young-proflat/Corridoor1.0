@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vercel/
+
+# Secrets & local env files (NEVER commit .env)
+.env
+.env.*
+!.env.example
+
+# Large local OSRM map dataset (~4.3 GB)
+data/
+*.osm.pbf
+*.osrm*
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+DEPLOYMENT_GUIDE.txt

@@ -1,0 +1,28 @@
+# OSRM routing server for the Nigeria dataset.
+# Usage:
+#   docker compose up osrm        # start server (foreground)
+#   docker compose up -d osrm     # start server (background)
+#   docker compose logs -f osrm   # watch logs
+#   docker compose down           # stop server
+#
+# One-time data prep (already done if customize completed):
+#   docker compose run --rm osrm-customize
+
+services:
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v26.6.5-debian
+    container_name: osrm-nigeria
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/data
+    command: osrm-routed --algorithm mld /data/nigeria-260612
+    restart: unless-stopped
+
+  osrm-customize:
+    image: ghcr.io/project-osrm/osrm-backend:v26.6.5-debian
+    profiles:
+      - prep
+    volumes:
+      - ./data:/data
+    command: osrm-customize /data/nigeria-260612
